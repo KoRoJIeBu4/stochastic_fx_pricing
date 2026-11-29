@@ -86,6 +86,7 @@ class SDESimulation:
             rub_rates=rub_rates,
             usd_rates=usd_rates,
             fx_rates=fx_rates,
+            measure=model.measure,
         )
 
     def _setup_fixing_points(self) -> tuple[datetime, ...]:

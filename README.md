@@ -32,3 +32,11 @@ uv sync --locked
 - Динамика ставки [RUONIA](https://www.cbr.ru/hd_base/ruonia/dynamics/)
 - Динамика [EFFR](https://fred.stlouisfed.org/series/EFFR). И RUONIA и EFFR будут использоваться дальше для моделирования мнгновенных процентных ставок, т.к. оба показателя относятся к необеспеченному сегменту сделок и распространяются на однодневные операции
 - Динамика [обменного курса](https://www.finam.ru/quote/moex/usd000utstom/) с Финама
+
+- Brigo D., Mercurio F. Interest Rate Models - Theory and Practice.
+  2nd ed. Springer, 2006
+  [SpringerLink](https://link.springer.com/book/10.1007/978-3-540-34604-3)
+- Ballabio L., Balaraman G. QuantLib Python Cookbook
+  [Leanpub](https://leanpub.com/quantlibpythoncookbook)
+Использованные разделы литературы и номера страниц
+приведены в [references](references/README.md)
