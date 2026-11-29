@@ -19,6 +19,7 @@ simulation:
   max_plot_trajectories: 1000
 
 market_models:
+  measure: P
   rub_cir:
     a: 1.449818
     b: 0.056892
@@ -30,7 +31,7 @@ market_models:
     sigma: 0.032214
     start_value: 0.0008
   fx:
-    lmbda: 0.0
+    lmbda: -0.073183
     sigma: 0.135845
     start_value: 73.685
   corr:

@@ -16,16 +16,37 @@ from stochastic_fx_pricing.simulation import SDESimulation
 
 
 class Pricer:
-    def __init__(self, config_path: str):
-        models = load_models(config_path)
-
+    def __init__(
+        self,
+        config_path: str | None = None,
+        *,
+        range_accrual_contract: RangeAccrualContract | None = None,
+        simulation_config: SimulationConfig | None = None,
+        market_model_config: MarketModelConfig | None = None,
+    ):
         self.config_path = config_path
 
-        self.range_accrual_contract: RangeAccrualContract = models[
-            "range_accrual_contract"
-        ]
-        self.simulation_config: SimulationConfig = models["simulation_config"]
-        self.market_model_config: MarketModelConfig = models["market_model_config"]
+        if (
+            range_accrual_contract is None
+            or simulation_config is None
+            or market_model_config is None
+        ):
+            if config_path is None:
+                raise ValueError("Укажите путь к конфигу или все параметры модели")
+            models = load_models(config_path)
+            if range_accrual_contract is None:
+                range_accrual_contract = models["range_accrual_contract"]
+            if simulation_config is None:
+                simulation_config = models["simulation_config"]
+            if market_model_config is None:
+                market_model_config = models["market_model_config"]
+
+        if market_model_config.measure != "Q_RUB":
+            raise ValueError("Для прайсинга нужна рублевая риск-нейтральная мера")
+
+        self.range_accrual_contract = range_accrual_contract
+        self.simulation_config = simulation_config
+        self.market_model_config = market_model_config
 
         self.simulation = SDESimulation(
             range_accrual_contract=self.range_accrual_contract,
@@ -114,6 +135,69 @@ class Pricer:
 
         return fair_price
 
+    def get_discounted_payoffs(
+        self,
+        trajectories: Trajectories | None = None,
+        n_trajectories: int | None = None,
+    ) -> np.ndarray:
+        """
+        Приведенные выплаты по заданному числу или готовым траекториям.
+        """
+        if trajectories is not None and n_trajectories is not None:
+            raise ValueError("Передайте либо траектории, либо число симуляций")
+        if n_trajectories is not None and n_trajectories <= 0:
+            raise ValueError("Число траекторий должно быть положительным")
+        if trajectories is None:
+            if n_trajectories is None:
+                raise ValueError("Укажите число траекторий")
+            trajectories = self.simulation.run(n_trajectories=n_trajectories)
+
+        payout = self.get_payoffs(trajectories)
+        discount_factor = self._calc_discont_factor(
+            rub_rates=trajectories.rub_rates,
+            timestamps=trajectories.timestamps,
+        )
+
+        return discount_factor * payout
+
+    def get_payoffs(self, trajectories: Trajectories) -> np.ndarray:
+        """
+        Выплаты в конце контракта без дисконтирования.
+        """
+        if trajectories.measure != "Q_RUB":
+            raise ValueError("Для прайсинга нужны траектории под мерой Q_RUB")
+        contract = self.range_accrual_contract
+        if (
+            trajectories.timestamps[0] != contract.start_date
+            or trajectories.timestamps[-1] != contract.end_date
+        ):
+            raise ValueError("Временная сетка должна соответствовать сроку контракта")
+
+        fixing_points: tuple[datetime, ...] = self.simulation._setup_fixing_points()
+        indecies = np.searchsorted(
+            a=trajectories.timestamps,
+            v=fixing_points,
+        )
+        if any(
+            idx >= len(trajectories.timestamps) or trajectories.timestamps[idx] != date
+            for idx, date in zip(indecies, fixing_points, strict=True)
+        ):
+            raise ValueError("В траекториях отсутствуют даты фиксации")
+
+        if not np.all(np.isfinite(trajectories.fx_rates)) or np.any(
+            trajectories.fx_rates <= 0
+        ):
+            raise ValueError("Некорректные значения валютного курса")
+        if not np.all(np.isfinite(trajectories.rub_rates)) or np.any(
+            trajectories.rub_rates < 0
+        ):
+            raise ValueError("Некорректные значения рублевой ставки")
+
+        return self._calc_payout(
+            indecies=indecies,
+            fx_rates=trajectories.fx_rates,
+        )
+
     def _calc_payout(
         self,
         indecies: np.ndarray,
@@ -157,8 +241,6 @@ class Pricer:
     ) -> tuple[np.ndarray, Trajectories | None, np.ndarray | None]:
 
         batch_size = self.simulation_config.batch_size
-        fixing_points = self.simulation._setup_fixing_points()
-
         discounted_payouts = np.empty(n_trajectories)
 
         plot_trajectories = None
@@ -193,15 +275,7 @@ class Pricer:
                 n_trajectories=end - start,
             )
 
-            indecies = np.searchsorted(
-                a=trajectories.timestamps,
-                v=fixing_points,
-            )
-
-            payout = self._calc_payout(
-                indecies=indecies,
-                fx_rates=trajectories.fx_rates,
-            )
+            payout = self.get_payoffs(trajectories)
 
             discount_factor = self._calc_discont_factor(
                 rub_rates=trajectories.rub_rates,
@@ -234,6 +308,7 @@ class Pricer:
                 rub_rates=np.concatenate(rub_plot, axis=0),
                 usd_rates=np.concatenate(usd_plot, axis=0),
                 fx_rates=np.concatenate(fx_plot, axis=0),
+                measure=self.market_model_config.measure,
             )
 
         return discounted_payouts, plot_trajectories, payout_shares
