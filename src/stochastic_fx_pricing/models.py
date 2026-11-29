@@ -15,8 +15,8 @@ class RangeAccrualContract:
     observation_step: timedelta
 
     def __post_init__(self):
-        if self.notional <= 0:
-            raise ValueError("Номинал должен быть положительным")
+        if not np.isfinite(self.notional) or self.notional <= 0:
+            raise ValueError("Номинал должен быть конечным и положительным")
         if self.start_date >= self.end_date:
             raise ValueError(
                 "Дата начала действия контракта должна "
@@ -65,7 +65,11 @@ class RangeAccrualContract:
 @dataclass(frozen=True)
 class SimulationConfig:
     step: timedelta
-    n_trajectories: int
+    n_init_trajectories: int
+    confidence_level: float
+    delta_error: float
+    max_generated_trajectories: int
+    batch_size: int
     seed: Optional[int]
     max_plot_trajectories: int
 
@@ -74,8 +78,29 @@ class SimulationConfig:
             raise ValueError(
                 "Длина временного шага симуляции должна быть положительной"
             )
-        if self.n_trajectories <= 0:
-            raise ValueError("Число траекторий должно быть положительным")
+        if self.batch_size <= 0:
+            raise ValueError("Размер батча должен быть положительным")
+        if self.n_init_trajectories < 2:
+            raise ValueError(
+                "Число предварительных траекторий должно быть не меньше двух"
+            )
+        if self.max_generated_trajectories <= 0:
+            raise ValueError("Максимальное число траекторий должно быть положительным")
+        if not 0 < self.confidence_level < 1:
+            raise ValueError(
+                "Доверительный уровень должен принадлежать интервалу (0, 1)"
+            )
+        if self.delta_error <= 0 or not np.isfinite(self.delta_error):
+            raise ValueError("Неверное значение погрешности")
+        if self.max_plot_trajectories <= 0:
+            raise ValueError(
+                "Количество траекторий для визуализации должно быть положительным"
+            )
+        if self.max_generated_trajectories < self.n_init_trajectories:
+            raise ValueError(
+                "Максимальное число траекторий"
+                "не должно быть меньше изначального числа траекторий"
+            )
 
     @classmethod
     def from_config(cls, config: dict):
@@ -83,7 +108,11 @@ class SimulationConfig:
 
         return cls(
             step=timedelta(**info["step"]),
-            n_trajectories=info["n_trajectories"],
+            n_init_trajectories=info["n_init_trajectories"],
+            confidence_level=info["confidence_level"],
+            delta_error=info["delta_error"],
+            max_generated_trajectories=info["max_generated_trajectories"],
+            batch_size=info["batch_size"],
             seed=info["seed"],
             max_plot_trajectories=info["max_plot_trajectories"],
         )

@@ -20,12 +20,12 @@ class SDESimulation:
         self.range_accrual_contract = range_accrual_contract
         self.simulation_config = simulation_config
         self.market_model_config = market_model_config
+        self.rng = np.random.default_rng(simulation_config.seed)
 
-    def run(self, n_paths=None):
+    def run(self, n_trajectories: int):
         """
         Основной метод для прогона симуляций
         """
-        cfg = self.simulation_config
         model = self.market_model_config
 
         rub = model.rub_cir
@@ -34,15 +34,13 @@ class SDESimulation:
 
         timestamps = self._setup_time_grid()
 
-        n_paths = cfg.n_trajectories if not n_paths else n_paths
         n_times = len(timestamps)
-        rng = np.random.default_rng(cfg.seed)
 
         chol = np.linalg.cholesky(model.corr)
 
-        rub_rates = np.empty((n_paths, n_times))
-        usd_rates = np.empty((n_paths, n_times))
-        fx_rates = np.empty((n_paths, n_times))
+        rub_rates = np.empty((n_trajectories, n_times), order="F")
+        usd_rates = np.empty((n_trajectories, n_times), order="F")
+        fx_rates = np.empty((n_trajectories, n_times), order="F")
 
         rub_rates[:, 0] = rub.start_value
         usd_rates[:, 0] = usd.start_value
@@ -52,7 +50,7 @@ class SDESimulation:
 
         for t in range(n_times - 1):
             dt = (timestamps[t + 1] - timestamps[t]).total_seconds() / seconds_in_year
-            z = rng.normal(loc=0, scale=1, size=(n_paths, 3))
+            z = self.rng.normal(loc=0, scale=1, size=(n_trajectories, 3))
             dW = np.sqrt(dt) * (z @ chol.T)
 
             rub_current = rub_rates[:, t]
