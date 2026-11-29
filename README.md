@@ -38,5 +38,6 @@ uv sync --locked
   [SpringerLink](https://link.springer.com/book/10.1007/978-3-540-34604-3)
 - Ballabio L., Balaraman G. QuantLib Python Cookbook
   [Leanpub](https://leanpub.com/quantlibpythoncookbook)
+
 Использованные разделы литературы и номера страниц
 приведены в [references](references/README.md)
