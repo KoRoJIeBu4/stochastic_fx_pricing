@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from yaml import safe_load
 
 from stochastic_fx_pricing.models import (
@@ -8,13 +6,10 @@ from stochastic_fx_pricing.models import (
     SimulationConfig,
 )
 
-current_file = Path(__file__).resolve()
-config_path = current_file.parent.parent.parent / "configs" / "config.yaml"
 
-
-def load_models() -> dict[
-    str, RangeAccrualContract | SimulationConfig | MarketModelConfig
-]:
+def load_models(
+    config_path: str,
+) -> dict[str, RangeAccrualContract | SimulationConfig | MarketModelConfig]:
     with open(config_path, "r") as config_file:
         config = safe_load(config_file)
 
