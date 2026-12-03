@@ -39,4 +39,16 @@ market_models:
     rub_usd: -0.003373
     fx_usd: 0.014872
 
-
+estimation:
+  rub_cir:
+    start_period: '2020-04-01'
+    end_period: '2021-12-08'
+  usd_cir:
+    start_period: '2020-04-01'
+    end_period: '2021-12-08'
+  fx:
+    start_period: '2020-04-01'
+    end_period: '2021-12-08'
+  historical_analysis:
+    start_period: '2017-01-01'
+    end_period: '2021-12-08'

@@ -1,0 +1,61 @@
+{
+  "period": "green",
+  "start": "2021-02-08",
+  "end": "2021-12-08",
+  "factor_order": [
+    "eps_rub",
+    "eps_usd",
+    "eps_fx"
+  ],
+  "factor_labels": [
+    "RUONIA",
+    "EFFR",
+    "USD/RUB"
+  ],
+  "time_basis": "ACT/365",
+  "innovations": "standardized Euler residuals",
+  "interval_join": [
+    "start_dt",
+    "dt"
+  ],
+  "factorization": "R = L @ L.T; row draws: Z @ L.T",
+  "parameters_file": "parameters.csv",
+  "methods": {
+    "OLS": {
+      "n_common_intervals": 182,
+      "first_interval_start": "2021-02-08",
+      "last_interval_end": "2021-12-08",
+      "observations_per_factor": {
+        "ruonia": 210,
+        "effr": 210,
+        "fx": 207
+      },
+      "eigenvalues": [
+        0.9225591524551796,
+        0.985075898519961,
+        1.09236494902486
+      ],
+      "reconstruction_error": 1.1102230246251565e-16,
+      "correlation_file": "corr_ols.npy",
+      "cholesky_file": "cholesky_ols.npy"
+    },
+    "MLE": {
+      "n_common_intervals": 182,
+      "first_interval_start": "2021-02-08",
+      "last_interval_end": "2021-12-08",
+      "observations_per_factor": {
+        "ruonia": 210,
+        "effr": 210,
+        "fx": 207
+      },
+      "eigenvalues": [
+        0.919932195117875,
+        0.9848535985742949,
+        1.0952142063078296
+      ],
+      "reconstruction_error": 0.0,
+      "correlation_file": "corr_mle.npy",
+      "cholesky_file": "cholesky_mle.npy"
+    }
+  }
+}
