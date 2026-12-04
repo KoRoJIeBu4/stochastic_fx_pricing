@@ -31,9 +31,9 @@
         "fx": 207
       },
       "eigenvalues": [
-        0.9225591524551796,
-        0.985075898519961,
-        1.09236494902486
+        0.924664914116562,
+        0.9818645404406796,
+        1.0934705454427585
       ],
       "reconstruction_error": 1.1102230246251565e-16,
       "correlation_file": "corr_ols.npy",
@@ -49,13 +49,15 @@
         "fx": 207
       },
       "eigenvalues": [
-        0.919932195117875,
-        0.9848535985742949,
-        1.0952142063078296
+        0.9223005037552424,
+        0.9806397353099833,
+        1.097059760934774
       ],
       "reconstruction_error": 0.0,
       "correlation_file": "corr_mle.npy",
       "cholesky_file": "cholesky_mle.npy"
     }
-  }
+  },
+  "fx_model": "dS/S = alpha*(r_RUB-r_USD+lambda)*dt + sigma*dW",
+  "fx_beta": "alpha*lambda - sigma^2/2"
 }
