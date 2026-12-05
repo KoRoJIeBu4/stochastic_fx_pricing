@@ -88,4 +88,3 @@ uv sync --locked
 - Brigo D., Mercurio F. [Interest Rate Models - Theory and Practice: With Smile, Inflation and Credit](https://link.springer.com/book/10.1007/978-3-540-34604-3). 2nd ed., Springer, 2006. Модель CIR и переходное распределение, теорема Гирсанова, формула Ито, риск-нейтральная оценка и смена нумерара в валютных моделях.
 - Cozma A., Mariapragassam M., Reisinger C. [Convergence of an Euler scheme for a hybrid stochastic-local volatility model with stochastic rates in foreign exchange markets](https://arxiv.org/abs/1501.06084). Работа о численной симуляции FX при стохастических ставках.
 - Ballabio L., Balaraman G. [QuantLib Python Cookbook](https://leanpub.com/quantlibpythoncookbook). Дополнительный материал по организации прайсинга и конвенциям расчета времени. Прайсер реализован самостоятельно, без QuantLib.
-- Конспекты лекций курса.
