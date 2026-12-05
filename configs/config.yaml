@@ -1,13 +1,13 @@
 range_accrual_contract:
   lower_bound: 60.0
-  upper_bound: 80.0
+  upper_bound: 70.0
   notional: 100.0
   start_date: '2021-12-10 10:00:00'
-  end_date: '2022-01-10 10:00:00'
+  end_date: '2022-12-10 10:00:00'
   observation_step:
     days: 1
-
-simulation: 
+  
+simulation:
   step:
     days: 1
   n_init_trajectories: 5000
@@ -15,27 +15,26 @@ simulation:
   delta_error: 0.01
   max_generated_trajectories: 50000000
   batch_size: 10000
-  seed:
+  seed: null
   max_plot_trajectories: 1000
 
 market_models:
   rub_cir:
-    a: 1.449818
-    b: 0.056892
-    sigma: 0.110179
+    a: 4.634965
+    b: 0.067009
+    sigma: 0.126057
     start_value: 0.07440000000000001
   usd_cir:
-    a: 12.520048
-    b: 0.000796
-    sigma: 0.032214
+    a: 34.354588
+    b: 0.000785
+    sigma: 0.039762
     start_value: 0.0008
   fx:
-    lmbda: 0.0
-    sigma: 0.135845
+    alpha: 1
+    lmbda: 0
+    sigma: 0.106684
     start_value: 73.685
   corr:
-    rub_fx: -0.025468
-    rub_usd: -0.003373
-    fx_usd: 0.014872
-
-
+    rub_fx: -0.072414
+    rub_usd: 0.047046
+    fx_usd: -0.021429

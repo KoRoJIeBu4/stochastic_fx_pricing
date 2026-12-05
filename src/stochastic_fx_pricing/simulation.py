@@ -71,7 +71,11 @@ class SDESimulation:
             )
             fx_next = np.exp(
                 np.log(fx_current)
-                + dt * (rub_current - usd_current + fx.lmbda - 0.5 * fx.sigma**2)
+                + dt
+                * (
+                    fx.alpha * (rub_current - usd_current + fx.lmbda)
+                    - 0.5 * fx.sigma**2
+                )
                 + fx.sigma * dW[:, 2]
             )
 

@@ -1,22 +1,28 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Literal, Optional
 
 import numpy as np
 
 
 @dataclass(frozen=True)
 class RangeAccrualContract:
-    lower_bound: float
-    upper_bound: float
+    lower_bound: Optional[float]
+    upper_bound: Optional[float]
     notional: float
     start_date: datetime
     end_date: datetime
     observation_step: timedelta
 
     def __post_init__(self):
+        if self.lower_bound is None:
+            object.__setattr__(self, "lower_bound", -float("inf"))
+        if self.upper_bound is None:
+            object.__setattr__(self, "upper_bound", float("inf"))
+        if np.isnan(self.lower_bound) or np.isnan(self.upper_bound):
+            raise ValueError("Границы диапазона не должны быть NaN")
         if not np.isfinite(self.notional) or self.notional <= 0:
-            raise ValueError("Номинал должен быть конечным и положительным")
+            raise ValueError("Номинал должен быть положительным")
         if self.start_date >= self.end_date:
             raise ValueError(
                 "Дата начала действия контракта должна "
@@ -27,14 +33,8 @@ class RangeAccrualContract:
                 "Длина временного шага наблюдения за состоянием "
                 "контракта должны быть положительной"
             )
-        if (
-            self.lower_bound != -float("inf")
-            and self.upper_bound != float("inf")
-            and self.lower_bound > self.upper_bound
-        ):
+        if self.lower_bound > self.upper_bound:
             raise ValueError("Нижняя граница должна быть не больше верхней")
-        if self.lower_bound == -float("inf") and self.upper_bound == float("inf"):
-            raise ValueError("Нужно задать хотя бы одну границу")
         if self.start_date + self.observation_step > self.end_date:
             raise ValueError(
                 "За срок действия контракта нужно зафиксировать хотя бы одно состояние"
@@ -124,16 +124,20 @@ class Trajectories:
     rub_rates: np.ndarray
     usd_rates: np.ndarray
     fx_rates: np.ndarray
+    measure: Optional[Literal["P", "Q_RUB"]] = None
+    z_terminal: Optional[np.ndarray] = None
 
     def __post_init__(self):
         shape = self.fx_rates.shape
 
         if len(shape) != 2:
             raise ValueError("Массив траекторий должен быть двумерным")
-        if shape[0] == 0 or shape[1] != len(self.timestamps):
-            raise ValueError("Размер массива не соотвествует временной сетке")
+        if shape[0] == 0 or shape[1] < 2 or shape[1] != len(self.timestamps):
+            raise ValueError("Размер массива не соответствует временной сетке")
+        if self.z_terminal is not None and self.z_terminal.shape != (shape[0], 3):
+            raise ValueError("Некорректная размерность винеровских процессов")
         if self.rub_rates.shape != shape or self.usd_rates.shape != shape:
-            raise ValueError("Размерности всех трех массивов должны быть согласованны")
+            raise ValueError("Размерности всех трех массивов должны быть согласованы")
         if any(
             t1 >= t2
             for t1, t2 in zip(self.timestamps, self.timestamps[1:], strict=False)
@@ -158,6 +162,8 @@ class CIRParams:
 
         if any(value is None for value in values):
             raise ValueError("Все значения в конфиге должны быть заполнены")
+        if not np.all(np.isfinite(values)):
+            raise ValueError("Параметры модели должны быть конечными")
 
         if self.sigma < 0 or self.start_value <= 0 or self.a <= 0 or self.b <= 0:
             raise ValueError("Некорректные параметры")
@@ -165,12 +171,14 @@ class CIRParams:
 
 @dataclass(frozen=True)
 class FXParams:
+    alpha: float
     lmbda: float
     sigma: float
     start_value: float
 
     def __post_init__(self):
         values = (
+            self.alpha,
             self.lmbda,
             self.sigma,
             self.start_value,
@@ -178,6 +186,8 @@ class FXParams:
 
         if any(value is None for value in values):
             raise ValueError("Все значения в конфиге должны быть заполнены")
+        if not np.all(np.isfinite(values)):
+            raise ValueError("Параметры модели должны быть конечными")
 
         if self.sigma < 0 or self.start_value <= 0:
             raise ValueError("Некорректные параметры")
@@ -198,7 +208,6 @@ class MarketModelConfig:
         usd_cir = CIRParams(**market_models["usd_cir"])
         fx = FXParams(**market_models["fx"])
 
-        # Будем придерживаться порядка [rub, usd, fx]
         rub_fx = market_models["corr"]["rub_fx"]
         rub_usd = market_models["corr"]["rub_usd"]
         fx_usd = market_models["corr"]["fx_usd"]
@@ -225,8 +234,12 @@ class MarketModelConfig:
             copy=True,
         )
 
-        if not np.all(np.isfinite(matrix)):
+        if matrix.shape != (3, 3) or not np.all(np.isfinite(matrix)):
             raise ValueError("Заполните корреляционную матрицу 3x3")
+        if not np.allclose(matrix, matrix.T) or not np.allclose(np.diag(matrix), 1):
+            raise ValueError("Некорректная корреляционная матрица")
+        if np.any(np.abs(matrix) > 1):
+            raise ValueError("Корреляции должны лежать в диапазоне от -1 до 1")
 
         try:
             np.linalg.cholesky(matrix)
