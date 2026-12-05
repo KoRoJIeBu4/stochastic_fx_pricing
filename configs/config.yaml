@@ -3,9 +3,10 @@ range_accrual_contract:
   upper_bound: 80.0
   notional: 100.0
   start_date: '2021-12-10 10:00:00'
-  end_date: '2022-01-10 10:00:00'
+  end_date: '2022-12-10 10:00:00'
   observation_step:
     days: 1
+  
 simulation:
   step:
     days: 1
@@ -16,51 +17,24 @@ simulation:
   batch_size: 10000
   seed: null
   max_plot_trajectories: 1000
+
 market_models:
-  measure: P
   rub_cir:
-    a: 4.634965288636208
-    b: 0.06700917569306007
-    sigma: 0.12605746777504373
+    a: 4.634965
+    b: 0.067009
+    sigma: 0.126057
     start_value: 0.07440000000000001
   usd_cir:
-    a: 34.35445587103131
-    b: 0.0007851741659163487
-    sigma: 0.039761753934260784
+    a: 34.354588
+    b: 0.000785
+    sigma: 0.039762
     start_value: 0.0008
   fx:
     alpha: 1
     lmbda: 0
-    sigma: 0.10616728673274506
+    sigma: 0.106684
     start_value: 73.685
   corr:
-    rub_fx: -0.07241427706851564
-    rub_usd: 0.04704573236537813
-    fx_usd: -0.02142862389388392
-estimation:
-  rub_cir:
-    start_period: '2021-02-01'
-    end_period: '2021-12-08'
-  usd_cir:
-    start_period: '2021-02-01'
-    end_period: '2021-12-08'
-  fx:
-    start_period: '2021-02-01'
-    end_period: '2021-12-08'
-  historical_analysis:
-    start_period: '2017-01-01'
-    end_period: '2021-12-08'
-calibration:
-  green_mle:
-    ruonia:
-      a: 4.634965288636208
-      b: 0.06700917569306007
-      sigma: 0.12605746777504373
-    effr:
-      a: 34.35445587103131
-      b: 0.0007851741659163487
-      sigma: 0.039761753934260784
-    fx:
-      alpha: 7.40466460561097
-      lambda: -0.05258037790483961
-      sigma: 0.10616728673274506
+    rub_fx: -0.072414
+    rub_usd: 0.047046
+    fx_usd: -0.021429

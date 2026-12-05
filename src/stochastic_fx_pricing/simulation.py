@@ -22,15 +22,10 @@ class SDESimulation:
         self.market_model_config = market_model_config
         self.rng = np.random.default_rng(simulation_config.seed)
 
-    def run(self, n_trajectories: int, save_brownian: bool = False):
+    def run(self, n_trajectories: int):
         """
-        Основной метод для прогона симуляций.
-        При save_brownian сохраняем конечные значения независимых
-        винеровских процессов.
+        Основной метод для прогона симуляций
         """
-        if n_trajectories <= 0:
-            raise ValueError("Число траекторий должно быть положительным")
-
         model = self.market_model_config
 
         rub = model.rub_cir
@@ -51,16 +46,12 @@ class SDESimulation:
         usd_rates[:, 0] = usd.start_value
         fx_rates[:, 0] = fx.start_value
 
-        z_terminal = np.zeros((n_trajectories, 3)) if save_brownian else None
-
         seconds_in_year = 365 * 24 * 60 * 60
 
         for t in range(n_times - 1):
             dt = (timestamps[t + 1] - timestamps[t]).total_seconds() / seconds_in_year
             z = self.rng.normal(loc=0, scale=1, size=(n_trajectories, 3))
             dW = np.sqrt(dt) * (z @ chol.T)
-            if save_brownian:
-                z_terminal += np.sqrt(dt) * z
 
             rub_current = rub_rates[:, t]
             usd_current = usd_rates[:, t]
@@ -80,7 +71,11 @@ class SDESimulation:
             )
             fx_next = np.exp(
                 np.log(fx_current)
-                + dt * (rub_current - usd_current + fx.lmbda - 0.5 * fx.sigma**2)
+                + dt
+                * (
+                    fx.alpha * (rub_current - usd_current + fx.lmbda)
+                    - 0.5 * fx.sigma**2
+                )
                 + fx.sigma * dW[:, 2]
             )
 
@@ -93,8 +88,6 @@ class SDESimulation:
             rub_rates=rub_rates,
             usd_rates=usd_rates,
             fx_rates=fx_rates,
-            measure=model.measure,
-            z_terminal=z_terminal,
         )
 
     def _setup_fixing_points(self) -> tuple[datetime, ...]:

@@ -1,4 +1,4 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal, Optional
 
@@ -171,12 +171,14 @@ class CIRParams:
 
 @dataclass(frozen=True)
 class FXParams:
+    alpha: float
     lmbda: float
     sigma: float
     start_value: float
 
     def __post_init__(self):
         values = (
+            self.alpha,
             self.lmbda,
             self.sigma,
             self.start_value,
@@ -197,25 +199,6 @@ class MarketModelConfig:
     usd_cir: CIRParams
     fx: FXParams
     corr: np.ndarray
-    measure: Literal["P", "Q_RUB"] = "Q_RUB"
-
-    def to_risk_neutral(self):
-        """
-        Переход к рублевой риск-нейтральной мере в рамках принятого
-        в проекте допущения: дрейфы CIR не меняются, lambda для FX = 0.
-        """
-        if self.measure == "Q_RUB":
-            return self
-        if self.fx.sigma == 0 and self.fx.lmbda != 0:
-            raise ValueError(
-                "При нулевой волатильности FX нельзя убрать lambda сменой меры"
-            )
-
-        return replace(
-            self,
-            fx=replace(self.fx, lmbda=0.0),
-            measure="Q_RUB",
-        )
 
     @classmethod
     def from_config(cls, config: dict):
@@ -225,7 +208,6 @@ class MarketModelConfig:
         usd_cir = CIRParams(**market_models["usd_cir"])
         fx = FXParams(**market_models["fx"])
 
-        # Будем придерживаться порядка [rub, usd, fx]
         rub_fx = market_models["corr"]["rub_fx"]
         rub_usd = market_models["corr"]["rub_usd"]
         fx_usd = market_models["corr"]["fx_usd"]
@@ -243,15 +225,9 @@ class MarketModelConfig:
             usd_cir=usd_cir,
             fx=fx,
             corr=corr,
-            measure=market_models.get("measure", "Q_RUB"),
         )
 
     def __post_init__(self):
-        if self.measure not in ("P", "Q_RUB"):
-            raise ValueError("Неизвестная вероятностная мера")
-        if self.measure == "Q_RUB" and self.fx.lmbda != 0:
-            raise ValueError("Под рублевой риск-нейтральной мерой lambda FX = 0")
-
         matrix = np.array(
             self.corr,
             dtype=float,

@@ -1,5 +1,3 @@
-from typing import Literal
-
 from yaml import safe_load
 
 from stochastic_fx_pricing.models import (
@@ -11,9 +9,8 @@ from stochastic_fx_pricing.models import (
 
 def load_models(
     config_path: str,
-    measure: Literal["P", "Q_RUB"] = "Q_RUB",
 ) -> dict[str, RangeAccrualContract | SimulationConfig | MarketModelConfig]:
-    with open(config_path, "r", encoding="utf-8") as config_file:
+    with open(config_path, "r") as config_file:
         config = safe_load(config_file)
 
         range_accrual_contract = RangeAccrualContract.from_config(
@@ -27,11 +24,6 @@ def load_models(
         market_model_config = MarketModelConfig.from_config(
             config=config,
         )
-
-        if measure == "Q_RUB":
-            market_model_config = market_model_config.to_risk_neutral()
-        elif measure != "P" or market_model_config.measure != "P":
-            raise ValueError("В конфиге нет параметров для запрошенной меры")
 
         return {
             "range_accrual_contract": range_accrual_contract,
